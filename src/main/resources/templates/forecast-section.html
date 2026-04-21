@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Прогноз клёва - Хариус Map</title>
+  <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #e9f5e9;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .fly-list {
+            background: #f5f5dc;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 16px 0;
+        }
+        .fly-item {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+        .effectiveness {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+  <h1 th:text="${section.sectionName}">Участок</h1>
+  <p>Река: <strong th:text="${section.riverName}">Река</strong></p>
+  <p th:text="${section.description}">Описание</p>
+
+  <div class="fly-list">
+    <h3>🎣 Уловистые мушки на этом участке:</h3>
+    <div th:each="fly : ${flies}">
+      <div class="fly-item">
+        <strong th:text="${fly.localName != null ? fly.localName : fly.name}">Мушка</strong>
+        <span class="effectiveness" th:text="'⭐ ' + ${effectivenessMap[fly.id]} + '/10'">8/10</span>
+        <br>
+        <small>Тип: <span th:text="${fly.type}">сухая</span> | Крючок: <span th:text="${fly.hookSizeMin} + '-' + ${fly.hookSizeMax}"></span></small>
+        <br>
+        <small th:text="${fly.notes}">Примечания</small>
+      </div>
+    </div>
+  </div>
+
+  <img th:if="${fly != null and fly.photoUrl != null}" th:src="${fly.photoUrl}" style="max-width: 100px; border-radius: 8px;">
+
+  <div class="card">
+    <h3>📈 Прогноз клёва на сегодня:</h3>
+    <div class="score" th:class="'score ' + (${forecastScore >= 8} ? 'score-high' : (${forecastScore >= 5} ? 'score-mid' : 'score-low'))">
+      <span th:text="${forecastScore} + '/10'">5/10</span>
+    </div>
+    <p th:text="${recommendation}">Рекомендация</p>
+  </div>
+
+  <a href="/" class="back-link">← Вернуться к карте</a>
+</div>
+</body>
+</html>

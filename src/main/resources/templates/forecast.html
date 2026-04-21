@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Прогноз клёва - Хариус Map</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #e9f5e9;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c5e2c;
+            margin-top: 0;
+        }
+        .score {
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+        .score-high { background: #4caf50; color: white; }
+        .score-mid { background: #ff9800; color: white; }
+        .score-low { background: #f44336; color: white; }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        .label { font-weight: bold; }
+        .recommendation {
+            background: #fff3e0;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #2c5e2c;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🎣 Прогноз клёва</h1>
+        <h2 th:text="${spot.name}">Название точки</h2>
+        <p>Река: <strong th:text="${spot.riverName}">Река</strong></p>
+        <p>Лучшая мушка: <strong th:text="${spot.bestFly}">Мушка</strong></p>
+        
+        <div class="info-row">
+            <span class="label">Температура воздуха:</span>
+            <span th:text="${temperature} + '°C'">0°C</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Давление:</span>
+            <span th:text="${pressure} + ' мм рт. ст.'">750 мм</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Ветер:</span>
+            <span th:text="${windSpeed} + ' км/ч'">0 км/ч</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Осадки:</span>
+            <span th:if="${hasRain}">🌧 Дождь</span>
+            <span th:unless="${hasRain}">☀️ Без осадков</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Фаза луны:</span>
+            <span th:text="${moonPhase}">Луна</span>
+        </div>
+        
+        <div th:class="'score ' + (${forecastScore >= 8} ? 'score-high' : (${forecastScore >= 5} ? 'score-mid' : 'score-low'))">
+            Прогноз клёва: <span th:text="${forecastScore} + '/10'">5/10</span>
+        </div>
+        
+        <div class="recommendation" th:text="${recommendation}">
+            Рекомендация
+        </div>
+        
+        <a href="/" class="back-link">← Вернуться к карте</a>
+    </div>
+</body>
+</html>

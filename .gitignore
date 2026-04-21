@@ -1,0 +1,25 @@
+# Java
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+
+# H2 database
+*.mv.db
+*.trace.db
+hariusi_db.*
+
+# Uploads (фото пользователей)
+uploads/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

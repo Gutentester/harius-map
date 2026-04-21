@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Админка: загрузка фото мушек</title>
+  <style>
+        body { font-family: Arial; max-width: 800px; margin: 40px auto; padding: 20px; }
+        .card { background: #f5f5f5; padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+        img { max-width: 200px; max-height: 150px; margin-top: 10px; border-radius: 8px; }
+        input, select, button { margin: 8px 0; padding: 8px; width: 100%; box-sizing: border-box; }
+        button { background: #2c5e2c; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>📸 Загрузка фото для мушки</h1>
+
+<div class="card">
+  <h2>Выбери мушку</h2>
+  <select id="flySelect">
+    <option th:each="fly : ${flies}" th:value="${fly.id}" th:text="${fly.localName != null ? fly.localName : fly.name}"></option>
+  </select>
+
+  <input type="file" id="photoFile" accept="image/*">
+  <button onclick="uploadPhoto()">📤 Загрузить фото</button>
+  <div id="preview"></div>
+</div>
+
+<a href="/">← Вернуться к карте</a>
+
+<script>
+        async function uploadPhoto() {
+            const flyId = document.getElementById('flySelect').value;
+            const file = document.getElementById('photoFile').files[0];
+            if (!file) return alert("Выбери файл");
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const response = await fetch(`/api/upload-fly-photo/${flyId}`, {
+                method: "POST",
+                body: formData
+            });
+
+            if (response.ok) {
+                alert("Фото загружено!");
+                location.reload();
+            } else {
+                alert("Ошибка загрузки");
+            }
+        }
+    </script>
+</body>
+</html>

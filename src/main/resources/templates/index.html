@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Хариус Map - Карта рыболовных мест</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            max-width: 250px;
+        }
+        .info-panel h3 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="info-panel">
+        <h3>🎣 Хариус Map</h3>
+        <p>Кликни на маркер → прогноз клёва</p>
+    </div>
+    <div id="map"></div>
+
+    <script>
+    // Ограничиваем карту выбранными регионами
+// Ограничиваем карту выбранными регионами
+var map = L.map('map').setView([52.0, 88.0], 7); // Центр на границе Алтая и Хакасии
+
+// Границы: [юг, запад, север, восток]
+var bounds = [
+    [47.0, 80.0],  // юго-запад (Казахстан, Тыва)
+    [55.0, 94.0]   // северо-восток (Кемерово, Хакасия)
+];
+
+map.setMaxBounds(bounds);
+map.on('drag', function() {
+    map.panInsideBounds(bounds, { animate: false });
+});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Рисуем участки рек как полилинии
+fetch('/api/sections')
+    .then(response => response.json())
+    .then(sections => {
+        sections.forEach(section => {
+            var latlngs = [];
+
+            // Если есть pathPoints — используем их
+            if (section.pathPoints && section.pathPoints.length > 0) {
+                try {
+                    latlngs = JSON.parse(section.pathPoints);
+                } catch(e) {
+                    console.error('Ошибка парсинга pathPoints для', section.sectionName, e);
+                }
+            }
+            // Если нет pathPoints, но есть start/end — рисуем прямую
+            else if (section.startLat && section.endLat) {
+                latlngs = [
+                    [section.startLat, section.startLng],
+                    [section.endLat, section.endLng]
+                ];
+            }
+
+            if (latlngs.length > 0) {
+                var polyline = L.polyline(latlngs, {
+                    color: '#2c5e2c',
+                    weight: 5,
+                    opacity: 0.8
+                }).addTo(map);
+
+polyline.bindPopup(`
+    <b>${section.sectionName}</b><br>
+    Река: ${section.riverName}<br>
+    ${section.description || ''}<br>
+    <a href="/forecast?sectionId=${section.id}">📊 Прогноз клёва</a><br>
+    <button onclick="startDrawingForSection(${section.id}, '${section.sectionName}')" style="margin-top:8px; background:#2c5e2c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">✏️ Уточнить русло</button>
+`);
+            }
+        });
+    })
+    .catch(error => console.error('Ошибка загрузки участков:', error));
+</script>
+    <!-- Кнопка включения режима рисования (видна только тебе) -->
+    <button id="drawBtn" style="position: absolute; top: 10px; left: 10px; z-index: 1000; background: #2c5e2c; color: white; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;">✏️ Рисовать русло</button>
+
+    <script>
+let drawingMode = false;
+let currentPoints = [];
+let currentPolyline = null;
+let currentSectionId = null;
+
+document.getElementById('drawBtn').addEventListener('click', () => {
+    drawingMode = !drawingMode;
+    document.getElementById('drawBtn').style.background = drawingMode ? '#ff9800' : '#2c5e2c';
+    document.getElementById('drawBtn').textContent = drawingMode ? '✅ Закончить рисование' : '✏️ Рисовать русло';
+
+    if (!drawingMode && currentPoints.length > 0) {
+        // Сохраняем нарисованные точки
+        savePathPoints(currentSectionId, currentPoints);
+    }
+});
+
+// Функция сохранения
+async function savePathPoints(sectionId, points) {
+    const response = await fetch('/api/save-path', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sectionId: sectionId, pathPoints: JSON.stringify(points) })
+    });
+    if (response.ok) {
+        alert('Русло сохранено! Обнови страницу.');
+        location.reload();
+    }
+}
+
+// При клике на участок — запоминаем его ID и включаем рисование
+function startDrawingForSection(sectionId, sectionName) {
+    currentSectionId = sectionId;
+    currentPoints = [];
+    if (currentPolyline) map.removeLayer(currentPolyline);
+    drawingMode = true;
+    document.getElementById('drawBtn').style.background = '#ff9800';
+    document.getElementById('drawBtn').textContent = '✅ Закончить рисование';
+    alert(`Рисуем русло для: ${sectionName}. Кликайте по карте вдоль реки.`);
+}
+
+// Добавляем клики по карте в режиме рисования
+map.on('click', function(e) {
+    if (!drawingMode) return;
+    const lat = e.latlng.lat;
+    const lng = e.latlng.lng;
+    currentPoints.push([lat, lng]);
+
+    if (currentPolyline) map.removeLayer(currentPolyline);
+    currentPolyline = L.polyline(currentPoints, { color: 'red', weight: 5, opacity: 0.8 }).addTo(map);
+});
+</script>
+</body>
+</html>
